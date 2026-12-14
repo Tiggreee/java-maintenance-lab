@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   test:
+    name: Build, test and API session
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -22,4 +23,10 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - name: Build and test
-        run: ./mvnw -B verify
+        run: sh ./mvnw -B verify
+      - name: Run the API and record a session
+        run: |
+          java -jar target/*.war > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/maintlab/actuator/health >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:8080/maintlab/actuator/health >/dev/null || { cat app.log; exit 1; }
+          sh scripts/session.sh
