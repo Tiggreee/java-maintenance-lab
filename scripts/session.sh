@@ -3,19 +3,25 @@
 set -eu
 API="${API:-http://localhost:8080/maintlab}"
 
+# call STATUS METHOD PATH [BODY]: fails when the response status is not the expected one.
 call() {
-  method="$1"; path="$2"; body="${3:-}"
+  expected="$1"; method="$2"; path="$3"; body="${4:-}"
   printf '\n$ %s %s %s\n' "$method" "$path" "$body"
   if [ -n "$body" ]; then
-    curl -sS -X "$method" "$API$path" -H 'Content-Type: application/json' -d "$body" -w '\nHTTP %{http_code}\n'
+    out=$(curl -sS -X "$method" "$API$path" -H 'Content-Type: application/json' -d "$body" -w '\nHTTP %{http_code}')
   else
-    curl -sS -X "$method" "$API$path" -w '\nHTTP %{http_code}\n'
+    out=$(curl -sS -X "$method" "$API$path" -w '\nHTTP %{http_code}')
   fi
+  printf '%s\n' "$out"
+  case "$out" in
+    *"HTTP $expected") ;;
+    *) echo "Expected HTTP $expected" >&2; exit 1 ;;
+  esac
 }
 
-call POST /api/incidents '{"title":"Payment API timeout","serviceName":"payments","severity":"HIGH","slaMinutes":30}'
-call PATCH /api/incidents/1/status '{"status":"ACKNOWLEDGED"}'
-call PATCH /api/incidents/1/status '{"status":"RESOLVED"}'
-call GET /api/incidents/1
-call POST /api/incidents '{"title":"Invalid SLA","serviceName":"payments","severity":"LOW","slaMinutes":1}'
-call GET /actuator/health
+call 201 POST /api/incidents '{"title":"Payment API timeout","serviceName":"payments","severity":"HIGH","slaMinutes":30}'
+call 200 PATCH /api/incidents/1/status '{"status":"ACKNOWLEDGED"}'
+call 200 PATCH /api/incidents/1/status '{"status":"RESOLVED"}'
+call 200 GET /api/incidents/1
+call 400 POST /api/incidents '{"title":"Invalid SLA","serviceName":"payments","severity":"LOW","slaMinutes":1}'
+call 200 GET /actuator/health
