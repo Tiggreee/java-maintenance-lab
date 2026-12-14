@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Exercises the incident API of a running instance and prints each request with its response.
 set -eu
-API="${API:-http://localhost:8080}"
+API="${API:-http://localhost:8080/maintlab}"
 
 call() {
   method="$1"; path="$2"; body="${3:-}"
