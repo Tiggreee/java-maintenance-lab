@@ -20,6 +20,6 @@ jobs:
       - run: sh ./mvnw -B verify
       - name: Run the API and record a session
         run: |
-          java -jar target/*.jar > app.log 2>&1 &
+          java -jar target/*.war > app.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health >/dev/null && break; sleep 1; done
           sh scripts/session.sh
